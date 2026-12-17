@@ -1,0 +1,44 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy src
+      - run: pytest -q
+
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck setup.sh docker-entrypoint.sh
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t strong-mcp .
+      - name: container starts, /health and upload page answer
+        run: |
+          docker run -d --name strong -p 8000:8000 -e PUBLIC_URL=http://localhost:8000 -e MCP_PASSCODE=ci strong-mcp
+          for i in $(seq 1 30); do curl -fsS http://localhost:8000/health && break; sleep 1; done
+          curl -fsS http://localhost:8000/health | grep '"csv_loaded":false'
+          curl -fsS http://localhost:8000/ | grep -i 'Strong MCP'
+          code=$(curl -s -o /dev/null -w '%{http_code}' -F passcode=wrong -F file=@tests/test_strong.py http://localhost:8000/upload)
+          test "$code" = 403
+      - if: failure()
+        run: docker logs strong
