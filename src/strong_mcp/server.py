@@ -206,7 +206,7 @@ def create_app(config: Config):
             loaded, count = False, 0
         return JSONResponse({"ok": True, "csv_loaded": loaded, "workouts": count})
 
-    hosts = [config.host]
+    hosts = [config.host, "*.fly.dev", "*.mcp-use.com"]
     if config.host.split(":")[0] in ("localhost", "127.0.0.1"):
         hosts += ["localhost:*", "127.0.0.1:*"]
     app = server.streamable_http_app(
