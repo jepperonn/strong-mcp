@@ -214,7 +214,7 @@ def create_app(config: Config):
         json_response=True,
         host=config.host.split(":")[0],
         transport_security=TransportSecuritySettings(
-            enable_dns_rebinding_protection=True,
+            enable_dns_rebinding_protection=False,
             allowed_hosts=hosts,
             allowed_origins=[config.public_url],
         ),
